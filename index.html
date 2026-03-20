@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guest Lecturers — Vizuara Inference Engineering Workshop</title>
+  <meta name="description" content="Share your inference engineering expertise with 200+ ML engineers. Apply to be a guest lecturer at Vizuara AI Labs' intensive workshop." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #fafafa; }
+    html { scroll-behavior: smooth; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #fafafa; }
+    ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #aaa; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+const C = {
+  bg: "#fafafa",
+  surface: "#ffffff",
+  border: "#e5e5e5",
+  borderLight: "#d4d4d4",
+  text: "#1a1a1a",
+  textSec: "#525252",
+  textTer: "#737373",
+  accent: "#7c3aed",
+  accentLight: "#8b5cf6",
+  accentDim: "rgba(124,58,237,0.08)",
+  accentGlow: "rgba(124,58,237,0.04)",
+  green: "#059669",
+  blue: "#2563eb",
+  orange: "#ea580c",
+  pink: "#db2777",
+  warmBg: "#fef7ee",
+};
+
+/* ─── Animated Counter ─────────────────────────────────────────────── */
+function Counter({ end, suffix, label }) {
+  const [count, setCount] = useState(0);
+  const ref = useRef(null);
+  useEffect(() => {
+    const obs = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) {
+        let start = 0;
+        const step = Math.max(1, Math.floor(end / 40));
+        const timer = setInterval(() => {
+          start += step;
+          if (start >= end) { start = end; clearInterval(timer); }
+          setCount(start);
+        }, 30);
+        obs.disconnect();
+      }
+    }, { threshold: 0.5 });
+    if (ref.current) obs.observe(ref.current);
+    return () => obs.disconnect();
+  }, [end]);
+  return (
+    <div ref={ref} style={{ textAlign: "center" }}>
+      <div style={{ fontSize: 42, fontWeight: 700, color: C.accent, fontFamily: "Figtree" }}>
+        {count}{suffix}
+      </div>
+      <div style={{ fontSize: 14, color: C.textSec, marginTop: 4 }}>{label}</div>
+    </div>
+  );
+}
+
+/* ─── Fade-in on scroll ────────────────────────────────────────────── */
+function FadeIn({ children, delay = 0 }) {
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const obs = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { setVisible(true); obs.disconnect(); }
+    }, { threshold: 0.1 });
+    if (ref.current) obs.observe(ref.current);
+    return () => obs.disconnect();
+  }, []);
+  return (
+    <div ref={ref} style={{
+      opacity: visible ? 1 : 0,
+      transform: visible ? "translateY(0)" : "translateY(24px)",
+      transition: `opacity 0.7s cubic-bezier(0.4,0,0.2,1) ${delay}s, transform 0.7s cubic-bezier(0.4,0,0.2,1) ${delay}s`,
+    }}>
+      {children}
+    </div>
+  );
+}
+
+/* ─── Topic Card ───────────────────────────────────────────────────── */
+function TopicCard({ icon, title, items, color }) {
+  const [hovered, setHovered] = useState(false);
+  return (
+    <div
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{
+        background: C.surface,
+        border: `1px solid ${hovered ? color : C.border}`,
+        borderRadius: 16,
+        padding: 28,
+        transition: "all 0.3s cubic-bezier(0.4,0,0.2,1)",
+        transform: hovered ? "translateY(-4px)" : "translateY(0)",
+        boxShadow: hovered ? `0 12px 40px ${color}15` : "0 1px 3px rgba(0,0,0,0.04)",
+        flex: "1 1 280px",
+        minWidth: 260,
+      }}
+    >
+      <div style={{ fontSize: 28, marginBottom: 12 }}>{icon}</div>
+      <h3 style={{ fontSize: 18, fontWeight: 600, color: C.text, marginBottom: 12, fontFamily: "Figtree" }}>{title}</h3>
+      <ul style={{ listStyle: "none", padding: 0 }}>
+        {items.map((item, i) => (
+          <li key={i} style={{ fontSize: 14, color: C.textSec, lineHeight: 1.7, paddingLeft: 16, position: "relative" }}>
+            <span style={{ position: "absolute", left: 0, color }}>·</span>
+            {item}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/* ─── Step Card ────────────────────────────────────────────────────── */
+function StepCard({ number, title, desc }) {
+  return (
+    <div style={{ display: "flex", gap: 20, alignItems: "flex-start" }}>
+      <div style={{
+        width: 44, height: 44, borderRadius: 12,
+        background: C.accentDim, color: C.accent,
+        display: "flex", alignItems: "center", justifyContent: "center",
+        fontSize: 18, fontWeight: 700, fontFamily: "Figtree",
+        flexShrink: 0,
+      }}>{number}</div>
+      <div>
+        <h4 style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 4, fontFamily: "Figtree" }}>{title}</h4>
+        <p style={{ fontSize: 14, color: C.textSec, lineHeight: 1.6 }}>{desc}</p>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Main App ─────────────────────────────────────────────────────── */
+function App() {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 20);
+    window.addEventListener("scroll", onScroll);
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  return (
+    <div style={{ fontFamily: "Figtree, system-ui, sans-serif", color: C.text, background: C.bg, minHeight: "100vh" }}>
+
+      {/* ─── Navbar ──────────────────────────────────────────── */}
+      <nav style={{
+        position: "fixed", top: 0, left: 0, right: 0, zIndex: 100,
+        background: scrolled ? "rgba(250,250,250,0.92)" : "transparent",
+        backdropFilter: scrolled ? "blur(20px)" : "none",
+        WebkitBackdropFilter: scrolled ? "blur(20px)" : "none",
+        borderBottom: scrolled ? `1px solid ${C.border}` : "1px solid transparent",
+        transition: "all 0.3s ease",
+        padding: "14px 32px",
+        display: "flex", alignItems: "center", justifyContent: "space-between",
+      }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{
+            width: 32, height: 32, borderRadius: 8,
+            background: `linear-gradient(135deg, ${C.accent}, ${C.pink})`,
+            display: "flex", alignItems: "center", justifyContent: "center",
+            color: "white", fontWeight: 700, fontSize: 14,
+          }}>V</div>
+          <span style={{ fontWeight: 600, fontSize: 15, color: C.text }}>Vizuara AI Labs</span>
+        </div>
+        <a href="#apply" style={{
+          padding: "8px 20px", borderRadius: 8,
+          background: C.accent, color: "white",
+          fontSize: 13, fontWeight: 600,
+          textDecoration: "none",
+          transition: "all 0.2s ease",
+        }}>Apply Now</a>
+      </nav>
+
+      {/* ─── Hero ────────────────────────────────────────────── */}
+      <section style={{
+        padding: "160px 32px 100px",
+        maxWidth: 900, margin: "0 auto",
+        textAlign: "center",
+      }}>
+        <FadeIn>
+          <div style={{
+            display: "inline-flex", alignItems: "center", gap: 8,
+            padding: "6px 16px", borderRadius: 100,
+            border: `1px solid ${C.accent}30`,
+            background: C.accentDim,
+            fontSize: 13, fontWeight: 500, color: C.accent,
+            marginBottom: 24,
+          }}>
+            <span style={{ width: 6, height: 6, borderRadius: "50%", background: C.green }} />
+            Now accepting applications
+          </div>
+        </FadeIn>
+        <FadeIn delay={0.1}>
+          <h1 style={{
+            fontSize: "clamp(36px, 5vw, 56px)",
+            fontWeight: 700, lineHeight: 1.1,
+            letterSpacing: -2,
+            color: C.text,
+            marginBottom: 20,
+          }}>
+            Share your expertise with<br />
+            <span style={{
+              background: `linear-gradient(135deg, ${C.accent}, ${C.pink})`,
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+            }}>200+ inference engineers</span>
+          </h1>
+        </FadeIn>
+        <FadeIn delay={0.2}>
+          <p style={{
+            fontSize: 18, color: C.textSec, lineHeight: 1.7,
+            maxWidth: 620, margin: "0 auto 40px",
+          }}>
+            Vizuara AI Labs is looking for guest lecturers for our intensive
+            Inference Engineering Workshop. If you work on LLM inference, serving,
+            GPU systems, or edge deployment at a leading AI company — we'd love to have you.
+          </p>
+        </FadeIn>
+        <FadeIn delay={0.3}>
+          <div style={{ display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap" }}>
+            <a href="#apply" style={{
+              padding: "14px 32px", borderRadius: 10,
+              background: C.accent, color: "white",
+              fontSize: 15, fontWeight: 600,
+              textDecoration: "none",
+              boxShadow: `0 4px 20px ${C.accent}30`,
+              transition: "all 0.3s ease",
+            }}>Apply to Speak</a>
+            <a href="#topics" style={{
+              padding: "14px 32px", borderRadius: 10,
+              border: `1px solid ${C.border}`, color: C.text,
+              fontSize: 15, fontWeight: 500,
+              textDecoration: "none",
+              transition: "all 0.3s ease",
+            }}>View Topics ↓</a>
+          </div>
+        </FadeIn>
+      </section>
+
+      {/* ─── Stats ───────────────────────────────────────────── */}
+      <section style={{ padding: "40px 32px 80px", maxWidth: 800, margin: "0 auto" }}>
+        <FadeIn>
+          <div style={{
+            display: "flex", justifyContent: "space-around", flexWrap: "wrap", gap: 32,
+            background: C.surface,
+            border: `1px solid ${C.border}`,
+            borderRadius: 16, padding: "40px 24px",
+            boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
+          }}>
+            <Counter end={200} suffix="+" label="Engineers enrolled" />
+            <Counter end={15} suffix="" label="Core lectures" />
+            <Counter end={30} suffix="" label="Code labs" />
+            <Counter end={3} suffix="" label="Edge devices" />
+          </div>
+        </FadeIn>
+      </section>
+
+      {/* ─── About the Workshop ──────────────────────────────── */}
+      <section style={{ padding: "60px 32px", maxWidth: 800, margin: "0 auto" }}>
+        <FadeIn>
+          <div style={{
+            fontSize: 12, fontWeight: 600, textTransform: "uppercase",
+            letterSpacing: "0.1em", color: C.accent, marginBottom: 12,
+          }}>About the Workshop</div>
+          <h2 style={{ fontSize: 32, fontWeight: 700, letterSpacing: -1, marginBottom: 16 }}>
+            A 2-week intensive on the full inference stack
+          </h2>
+          <p style={{ fontSize: 16, color: C.textSec, lineHeight: 1.7, marginBottom: 24 }}>
+            Our curriculum covers everything from transformer internals and attention mechanisms
+            to quantization, speculative decoding, KV cache optimization, and production deployment
+            on real edge hardware — Mac Mini, Raspberry Pi 5, and NVIDIA Jetson Orin Nano.
+          </p>
+          <p style={{ fontSize: 16, color: C.textSec, lineHeight: 1.7, marginBottom: 24 }}>
+            Students work through <strong>30 interactive visual guides</strong> and <strong>30 hands-on
+            Colab notebooks</strong>, then deploy models on real hardware. Your guest session would be the
+            bridge between textbook knowledge and industry reality.
+          </p>
+          <a href="https://vizuaraai.github.io/inference-engineering-visual-guides/" target="_blank" rel="noopener" style={{
+            display: "inline-flex", alignItems: "center", gap: 8,
+            color: C.accent, fontSize: 15, fontWeight: 600,
+            textDecoration: "none",
+          }}>
+            View the full curriculum →
+          </a>
+        </FadeIn>
+      </section>
+
+      {/* ─── Topics We're Looking For ────────────────────────── */}
+      <section id="topics" style={{ padding: "80px 32px", maxWidth: 1000, margin: "0 auto" }}>
+        <FadeIn>
+          <div style={{
+            fontSize: 12, fontWeight: 600, textTransform: "uppercase",
+            letterSpacing: "0.1em", color: C.accent, marginBottom: 12,
+          }}>Topics</div>
+          <h2 style={{ fontSize: 32, fontWeight: 700, letterSpacing: -1, marginBottom: 12 }}>
+            What we're looking for
+          </h2>
+          <p style={{ fontSize: 16, color: C.textSec, lineHeight: 1.7, marginBottom: 40 }}>
+            We're open to any topic in the inference engineering space. Here are some areas
+            our students are most eager to learn about:
+          </p>
+        </FadeIn>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 20 }}>
+          <FadeIn delay={0.1}><TopicCard
+            icon="⚡" title="GPU & Hardware Systems"
+            color={C.accent}
+            items={[
+              "GPU architecture for inference (CUDA, Tensor Cores)",
+              "Custom AI hardware (LPU, WSE, RISC-V accelerators)",
+              "Memory optimization & kernel-level thinking",
+              "Hardware-software co-design",
+            ]}
+          /></FadeIn>
+          <FadeIn delay={0.2}><TopicCard
+            icon="🔧" title="Inference Optimization"
+            color={C.blue}
+            items={[
+              "Quantization (GPTQ, AWQ, GGUF, mixed precision)",
+              "Speculative decoding & draft models",
+              "FlashAttention & kernel fusion",
+              "KV cache management & prefix caching",
+            ]}
+          /></FadeIn>
+          <FadeIn delay={0.3}><TopicCard
+            icon="🚀" title="Serving & Production"
+            color={C.orange}
+            items={[
+              "vLLM, TensorRT-LLM, SGLang internals",
+              "Continuous batching & PagedAttention",
+              "Autoscaling, cold starts, canary deployments",
+              "LLMOps: monitoring, evaluation, reliability",
+            ]}
+          /></FadeIn>
+          <FadeIn delay={0.1}><TopicCard
+            icon="📱" title="Edge & On-Device"
+            color={C.green}
+            items={[
+              "LLMs on mobile (Android, iOS)",
+              "Inference on Raspberry Pi, Jetson, Apple Silicon",
+              "On-device fine-tuning & personalization",
+              "Voice pipelines (ASR + LLM + TTS) on edge",
+            ]}
+          /></FadeIn>
+          <FadeIn delay={0.2}><TopicCard
+            icon="🏗️" title="Frameworks & Tools"
+            color={C.pink}
+            items={[
+              "llama.cpp, GGML ecosystem",
+              "MLX for Apple Silicon",
+              "PyTorch inference optimizations",
+              "Model conversion & deployment pipelines",
+            ]}
+          /></FadeIn>
+          <FadeIn delay={0.3}><TopicCard
+            icon="🔮" title="Frontier Topics"
+            color="#8b5cf6"
+            items={[
+              "Disaggregated serving (separate prefill/decode)",
+              "Multimodal inference (VLM, video, voice)",
+              "Structured output & guided decoding",
+              "Distillation & model compression for edge",
+            ]}
+          /></FadeIn>
+        </div>
+      </section>
+
+      {/* ─── What You Get ────────────────────────────────────── */}
+      <section style={{
+        padding: "80px 32px",
+        background: C.warmBg,
+      }}>
+        <div style={{ maxWidth: 700, margin: "0 auto" }}>
+          <FadeIn>
+            <div style={{
+              fontSize: 12, fontWeight: 600, textTransform: "uppercase",
+              letterSpacing: "0.1em", color: C.accent, marginBottom: 12,
+            }}>For Guest Lecturers</div>
+            <h2 style={{ fontSize: 32, fontWeight: 700, letterSpacing: -1, marginBottom: 40 }}>
+              What's in it for you
+            </h2>
+          </FadeIn>
+          <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
+            <FadeIn delay={0.1}><StepCard number="$" title="Compensation: $300 – $500 per session"
+              desc="We value your time and expertise. Honorarium paid for each 60–90 minute session." /></FadeIn>
+            <FadeIn delay={0.15}><StepCard number="🎯" title="Engaged, technical audience"
+              desc="200+ ML engineers who have already studied the inference stack. They'll ask real questions, not 'what is a GPU?'" /></FadeIn>
+            <FadeIn delay={0.2}><StepCard number="📣" title="Promotion across Vizuara's channels"
+              desc="We'll feature your name, bio, and links across our website, YouTube, LinkedIn, and all workshop materials." /></FadeIn>
+            <FadeIn delay={0.25}><StepCard number="🎬" title="Recorded session (with your permission)"
+              desc="Your talk gets shared with all workshop participants. Extended reach for your ideas and work." /></FadeIn>
+            <FadeIn delay={0.3}><StepCard number="🤝" title="Network with other speakers"
+              desc="Join a lineup alongside engineers from top AI companies. Private speaker group for networking." /></FadeIn>
+          </div>
+        </div>
+      </section>
+
+      {/* ─── Companies ───────────────────────────────────────── */}
+      <section style={{ padding: "80px 32px", maxWidth: 800, margin: "0 auto", textAlign: "center" }}>
+        <FadeIn>
+          <div style={{
+            fontSize: 12, fontWeight: 600, textTransform: "uppercase",
+            letterSpacing: "0.1em", color: C.accent, marginBottom: 12,
+          }}>We're Reaching Out To</div>
+          <h2 style={{ fontSize: 32, fontWeight: 700, letterSpacing: -1, marginBottom: 16 }}>
+            Engineers & researchers from leading AI teams
+          </h2>
+          <p style={{ fontSize: 16, color: C.textSec, lineHeight: 1.7, marginBottom: 40 }}>
+            If you work at any of these companies — or similar organizations pushing the
+            boundaries of LLM inference — we'd love to hear from you.
+          </p>
+        </FadeIn>
+        <FadeIn delay={0.1}>
+          <div style={{
+            display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "center",
+          }}>
+            {["Meta", "Apple", "Google", "Microsoft", "NVIDIA", "Amazon / AWS",
+              "Cerebras", "Groq", "Tenstorrent", "Together AI", "Fireworks AI",
+              "Hugging Face", "Modal", "Anyscale", "Cohere",
+              "xAI", "Replicate / Cloudflare", "Princeton", "UC Berkeley", "Stanford"
+            ].map(name => (
+              <span key={name} style={{
+                padding: "10px 20px", borderRadius: 10,
+                border: `1px solid ${C.border}`,
+                background: C.surface,
+                fontSize: 14, fontWeight: 500, color: C.text,
+                transition: "all 0.2s ease",
+              }}>{name}</span>
+            ))}
+          </div>
+        </FadeIn>
+      </section>
+
+      {/* ─── How It Works ────────────────────────────────────── */}
+      <section style={{ padding: "80px 32px", maxWidth: 700, margin: "0 auto" }}>
+        <FadeIn>
+          <div style={{
+            fontSize: 12, fontWeight: 600, textTransform: "uppercase",
+            letterSpacing: "0.1em", color: C.accent, marginBottom: 12,
+          }}>Process</div>
+          <h2 style={{ fontSize: 32, fontWeight: 700, letterSpacing: -1, marginBottom: 40 }}>
+            How it works
+          </h2>
+        </FadeIn>
+        <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
+          <FadeIn delay={0.1}><StepCard number="1" title="Express interest"
+            desc="Fill out the form below or email us. Tell us your name, company, role, and what you'd like to talk about." /></FadeIn>
+          <FadeIn delay={0.15}><StepCard number="2" title="We'll reach out"
+            desc="We'll review your profile and get back within 48 hours. We'll share the full curriculum so you can see where your session fits." /></FadeIn>
+          <FadeIn delay={0.2}><StepCard number="3" title="Finalize topic & date"
+            desc="We'll align on the topic, format (talk, demo, hands-on lab), and schedule. Sessions are 60–90 minutes, live on Zoom." /></FadeIn>
+          <FadeIn delay={0.25}><StepCard number="4" title="Deliver your session"
+            desc="Present to 200+ engaged engineers. We handle all logistics — you just show up and share your expertise." /></FadeIn>
+        </div>
+      </section>
+
+      {/* ─── About Vizuara ───────────────────────────────────── */}
+      <section style={{ padding: "60px 32px", maxWidth: 700, margin: "0 auto" }}>
+        <FadeIn>
+          <div style={{
+            background: C.surface, border: `1px solid ${C.border}`,
+            borderRadius: 16, padding: 32,
+            boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
+          }}>
+            <div style={{
+              fontSize: 12, fontWeight: 600, textTransform: "uppercase",
+              letterSpacing: "0.1em", color: C.accent, marginBottom: 12,
+            }}>About Us</div>
+            <h3 style={{ fontSize: 22, fontWeight: 700, marginBottom: 12 }}>Vizuara AI Labs</h3>
+            <p style={{ fontSize: 15, color: C.textSec, lineHeight: 1.7, marginBottom: 16 }}>
+              We are a group of MIT PhDs who started Vizuara to teach AI from foundational
+              and first-principles perspectives. Our visual guides and hands-on labs have
+              reached thousands of engineers worldwide.
+            </p>
+            <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
+              <a href="https://vizuara.ai" target="_blank" rel="noopener" style={{
+                color: C.accent, fontSize: 14, fontWeight: 600, textDecoration: "none",
+              }}>vizuara.ai →</a>
+              <a href="https://www.youtube.com/@vizuara" target="_blank" rel="noopener" style={{
+                color: C.accent, fontSize: 14, fontWeight: 600, textDecoration: "none",
+              }}>YouTube →</a>
+              <a href="https://vizuaraai.github.io/inference-engineering-visual-guides/" target="_blank" rel="noopener" style={{
+                color: C.accent, fontSize: 14, fontWeight: 600, textDecoration: "none",
+              }}>Inference Curriculum →</a>
+            </div>
+          </div>
+        </FadeIn>
+      </section>
+
+      {/* ─── Apply Form ──────────────────────────────────────── */}
+      <section id="apply" style={{
+        padding: "80px 32px 100px",
+        background: `linear-gradient(180deg, ${C.bg} 0%, ${C.accentGlow} 100%)`,
+      }}>
+        <div style={{ maxWidth: 600, margin: "0 auto", textAlign: "center" }}>
+          <FadeIn>
+            <h2 style={{ fontSize: 36, fontWeight: 700, letterSpacing: -1, marginBottom: 16 }}>
+              Interested? Let's talk.
+            </h2>
+            <p style={{ fontSize: 16, color: C.textSec, lineHeight: 1.7, marginBottom: 40 }}>
+              Send us an email with your name, company, role, and the topic you'd like to
+              present on. We'll get back to you within 48 hours.
+            </p>
+          </FadeIn>
+          <FadeIn delay={0.1}>
+            <a href="mailto:raj@vizuara.ai?subject=Guest%20Lecture%20Interest%20%E2%80%94%20Inference%20Engineering%20Workshop&body=Hi%20Dr.%20Raj%2C%0A%0AI'm%20interested%20in%20being%20a%20guest%20lecturer%20for%20the%20Inference%20Engineering%20Workshop.%0A%0AName%3A%20%0ACompany%3A%20%0ARole%3A%20%0ATopic%20I'd%20like%20to%20present%20on%3A%20%0ALinkedIn%20%2F%20Website%3A%20%0A%0AThanks!" style={{
+              display: "inline-flex", alignItems: "center", gap: 10,
+              padding: "16px 40px", borderRadius: 12,
+              background: C.accent, color: "white",
+              fontSize: 17, fontWeight: 600,
+              textDecoration: "none",
+              boxShadow: `0 4px 24px ${C.accent}40`,
+              transition: "all 0.3s ease",
+            }}>
+              ✉ Email us to apply
+            </a>
+            <p style={{ fontSize: 14, color: C.textTer, marginTop: 16 }}>
+              raj@vizuara.ai
+            </p>
+          </FadeIn>
+        </div>
+      </section>
+
+      {/* ─── Footer ──────────────────────────────────────────── */}
+      <footer style={{
+        padding: "32px", textAlign: "center",
+        borderTop: `1px solid ${C.border}`,
+        fontSize: 13, color: C.textTer,
+      }}>
+        © 2026 Vizuara AI Labs · Built with ♥ by MIT PhDs
+      </footer>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
